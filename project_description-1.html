@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>US Cancer Incidence Analysis — Project Overview</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0a0c10;
+    --bg2:     #0f1318;
+    --bg3:     #151b23;
+    --border:  #1e2530;
+    --text:    #eef2f7;
+    --text2:   #8b96a8;
+    --text3:   #5a6473;
+    --blue:    #4fa3f7;
+    --pink:    #f472b6;
+    --green:   #34d399;
+    --amber:   #fbbf24;
+    --red:     #f87171;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    padding: 40px 44px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--pink), var(--green));
+  }
+  .header-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 8px var(--blue);
+  }
+  .header h1 {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+  .header h1 span { color: var(--blue); }
+  .header .subtitle {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 24px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 12px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+  .badge-blue   { background: #4fa3f718; border: 1px solid #4fa3f733; color: var(--blue); }
+  .badge-pink   { background: #f472b618; border: 1px solid #f472b633; color: var(--pink); }
+  .badge-green  { background: #34d39918; border: 1px solid #34d39933; color: var(--green); }
+  .badge-amber  { background: #fbbf2418; border: 1px solid #fbbf2433; color: var(--amber); }
+
+  /* ── SECTION BLOCK ── */
+  .block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 36px;
+    margin-bottom: 20px;
+  }
+  .block-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .block h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .block p {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.75;
+  }
+  .block p + p { margin-top: 10px; }
+
+  /* ── HIGHLIGHT TEXT ── */
+  .hl-blue  { color: var(--blue);  font-weight: 500; }
+  .hl-pink  { color: var(--pink);  font-weight: 500; }
+  .hl-green { color: var(--green); font-weight: 500; }
+  .hl-amber { color: var(--amber); font-weight: 500; }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .chart-item {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .chart-item-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .chart-item-desc {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.55;
+  }
+  .chart-dot {
+    display: inline-block;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── TOOL STACK ── */
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .tool-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+  .tool-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .tool-use {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .stat-box {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 24px 0;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-eyebrow">Data Analysis · Visualization · Research</div>
+    <div style="font-family:'Space Mono',monospace; font-size:12px; color:var(--text3); letter-spacing:2px; margin-bottom:6px;">PREPARED BY</div>
+    <div style="font-family:'Space Grotesk',sans-serif; font-size:38px; font-weight:700; letter-spacing:-0.5px; line-height:1.1; margin-bottom:18px;">
+      <span style="color:var(--text);">Kiana</span>
+      <span style="
+        background: linear-gradient(90deg, var(--blue), var(--pink));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      "> Agha Amiri</span>
+    </div>
+    <h1>US Cancer Incidence <span>Dashboard</span></h1>
+    <p class="subtitle">A full-stack analytical deep-dive into 48 years of SEER data — from raw time series to publication-ready visual intelligence.</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">NCI / SEER PROGRAM</span>
+      <span class="badge badge-pink">1975 – 2022</span>
+      <span class="badge badge-green">48-YEAR SERIES</span>
+      <span class="badge badge-amber">STRATIFIED BY SEX</span>
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="block">
+    <div class="block-label">Project Overview</div>
+    <h2>What Was Built & Why It Matters</h2>
+    <p>
+      This project is an end-to-end analytical pipeline built on the
+      <span class="hl-blue">National Cancer Institute's SEER dataset</span> —
+      the most comprehensive cancer registry in the United States.
+      The analysis spans <span class="hl-green">48 consecutive years (1975–2022)</span>
+      of age-adjusted incidence rates, stratified by sex, covering all cancer sites combined.
+    </p>
+    <p>
+      Rather than producing a static report, the work was packaged as an
+      <span class="hl-pink">interactive Jupyter Notebook</span> with a fully custom dark-theme
+      dashboard — zero templates, zero third-party charting libraries.
+      Every visual element was designed from scratch using low-level Matplotlib primitives,
+      making the output fully reproducible, auditable, and presentation-ready.
+    </p>
+  </div>
+
+  <!-- KEY NUMBERS -->
+  <div class="block">
+    <div class="block-label">Key Figures</div>
+    <h2>Dataset at a Glance</h2>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" style="color:#4fa3f7;">48</div>
+        <div class="stat-lbl">Years of data</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#f472b6;">6</div>
+        <div class="stat-lbl">KPI metrics</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#34d399;">9</div>
+        <div class="stat-lbl">Chart panels</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#fbbf24;">10</div>
+        <div class="stat-lbl">Stats per series</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYSES PERFORMED -->
+  <div class="block">
+    <div class="block-label">Analysis Breakdown</div>
+    <h2>What Was Analyzed</h2>
+    <div class="chart-grid">
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#4fa3f7;"></span>Trend Analysis
+        </div>
+        <div class="chart-item-desc">
+          48-year line plot with filled confidence bands, annotated inflection points (1992 male peak, COVID-19 2020 dip), and OLS linear regression overlays for both sexes.
+        </div>
+      </div>
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#f472b6;"></span>Distribution Analysis
+        </div>
+        <div class="chart-item-desc">
+          Overlapping histograms with mean markers, combined Box + Violin plots revealing IQR and spread asymmetry across the full time window.
+        </div>
+      </div>
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#34d399;"></span>Normality Assessment
+        </div>
+        <div class="chart-item-desc">
+          Q-Q plots against theoretical normal quantiles for both series — skewness and excess kurtosis computed via SciPy to formally characterize distributional shape.
+        </div>
+      </div>
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#fbbf24;"></span>Gap & Ratio Analysis
+        </div>
+        <div class="chart-item-desc">
+          Male–Female incidence gap tracked year-by-year as a signed area chart, alongside the M:F ratio converging from a 1.6× peak (1992) down to 1.12× by 2022.
+        </div>
+      </div>
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#818cf8;"></span>Smoothing & Signal Extraction
+        </div>
+        <div class="chart-item-desc">
+          5-year symmetric rolling mean applied to both series, separating long-run structural trends from short-term noise and annual reporting artifacts.
+        </div>
+      </div>
+      <div class="chart-item">
+        <div class="chart-item-title">
+          <span class="chart-dot" style="background:#f87171;"></span>Descriptive Statistics Table
+        </div>
+        <div class="chart-item-desc">
+          Full summary table: N, mean, std, min, Q1, median, Q3, max, skewness, and kurtosis — rendered as a styled in-figure table with alternating row shading.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOOLS -->
+  <div class="block">
+    <div class="block-label">Technical Stack</div>
+    <h2>Tools & Libraries Used</h2>
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-name" style="color:#4fa3f7;">NumPy</div>
+        <div class="tool-use">Array operations, OLS polyfit, rolling convolution, percentile computation, and all vectorized math.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name" style="color:#f472b6;">Matplotlib</div>
+        <div class="tool-use">Full rendering engine — GridSpec layouts, FancyBboxPatch, Line2D legend handles, custom spines, annotations, and fill_between.</div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name" style="color:#34d399;">SciPy</div>
+        <div class="tool-use">stats.skew, stats.kurtosis, and stats.norm.ppf for theoretical Q-Q quantile generation.</div>
+      </div>
+    </div>
+    <hr class="divider">
+    <p style="font-size:13px; color:var(--text3); font-family:'Space Mono',monospace;">
+      No Seaborn · No Pandas · No Plotly · No external charting library —
+      <span style="color:var(--green);">100% built on core scientific Python.</span>
+    </p>
+  </div>
+
+  <!-- DESIGN NOTE -->
+  <div class="block">
+    <div class="block-label">Engineering Note</div>
+    <h2>Design & Engineering Decisions</h2>
+    <p>
+      The entire visual system — color tokens, dark backgrounds, typography hierarchy,
+      KPI cards, accent bars, and table cells — was hand-coded using
+      <span class="hl-blue">low-level Matplotlib primitives</span>.
+      This means the dashboard is not dependent on any external stylesheet or charting framework,
+      making it trivially portable to any Python environment.
+    </p>
+    <p>
+      The notebook is structured in <span class="hl-green">6 independent, clearly labeled sections</span>
+      — each with a styled HTML markdown header — so any collaborator can jump to a specific module
+      without reading the entire file. Code is modular: helper functions
+      (<code style="color:var(--pink); font-family:'Space Mono',monospace;">dark_ax</code>,
+      <code style="color:var(--pink); font-family:'Space Mono',monospace;">panel_title</code>,
+      <code style="color:var(--pink); font-family:'Space Mono',monospace;">legend_items</code>)
+      enforce visual consistency across all nine chart panels with zero duplication.
+    </p>
+  </div>
+
+  <div class="footer">
+    Source · National Cancer Institute — SEER Program &nbsp;·&nbsp; Age-adjusted to 2000 US Standard Population
+  </div>
+
+</div>
+</body>
+</html>
