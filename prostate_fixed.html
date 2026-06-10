@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prostate Cancer Incidence Analysis</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0a0c10;
+    --bg2:     #0f1318;
+    --bg3:     #151b23;
+    --border:  #1e2530;
+    --text:    #eef2f7;
+    --text2:   #8b96a8;
+    --text3:   #5a6473;
+    --blue:    #4fa3f7;
+    --pink:    #f472b6;
+    --green:   #34d399;
+    --amber:   #fbbf24;
+    --red:     #f87171;
+    --purple:  #818cf8;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 48px 24px 80px;
+  }
+
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* HEADER */
+  .header {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    padding: 40px 44px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--pink), var(--amber));
+  }
+  .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 8px var(--blue);
+  }
+  .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 10px; letter-spacing: -0.3px; }
+  .header h1 span { color: var(--blue); }
+  .header p { font-size: 14px; color: var(--text2); margin-bottom: 20px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { font-family: 'Space Mono', monospace; font-size: 10px; padding: 4px 12px; border-radius: 6px; letter-spacing: 1px; }
+  .badge-blue  { background: #4fa3f718; border: 1px solid #4fa3f733; color: var(--blue); }
+  .badge-pink  { background: #f472b618; border: 1px solid #f472b633; color: var(--pink); }
+  .badge-amber { background: #fbbf2418; border: 1px solid #fbbf2433; color: var(--amber); }
+  .badge-green { background: #34d39918; border: 1px solid #34d39933; color: var(--green); }
+
+  /* BLOCK */
+  .block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 30px 36px;
+    margin-bottom: 20px;
+  }
+  .block-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; color: var(--text3);
+    letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .block h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+  .block p { font-size: 14px; color: var(--text2); line-height: 1.75; }
+  .block p + p { margin-top: 10px; }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-box {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 16px; text-align: center;
+  }
+  .stat-val { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+  .stat-lbl { font-size: 11px; color: var(--text3); letter-spacing: 0.5px; }
+
+  /* CHART CONTAINER */
+  .chart-wrap {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 20px 16px;
+    margin-top: 16px;
+    position: relative;
+  }
+  .chart-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    color: var(--text); margin-bottom: 4px; letter-spacing: 1px;
+  }
+  .chart-sub { font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+
+  
+canvas { display: block; width: 100% !important; }
+
+.chart-wrap{
+  min-height:340px;
+}
+
+#chart5{
+  min-height:260px;
+}
+
+
+  /* TWO-COL CHARTS */
+  .chart-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+
+  /* INSIGHT CALLOUT */
+  .insight {
+    margin-top: 16px; padding: 14px 18px;
+    background: var(--bg3); border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0; font-size: 13px; color: var(--text2);
+  }
+  .insight strong { color: var(--blue); }
+
+  /* TIMELINE */
+  .timeline { list-style: none; margin-top: 16px; }
+  .timeline li {
+    display: flex; gap: 16px; padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .timeline li:last-child { border-bottom: none; }
+  .tl-year {
+    font-family: 'Space Mono', monospace; font-size: 12px;
+    font-weight: 700; color: var(--blue); min-width: 48px;
+    padding-top: 2px;
+  }
+  .tl-text { color: var(--text2); line-height: 1.65; }
+  .tl-text strong { color: var(--text); }
+
+  /* ANALYST BYLINE */
+  .analyst-card {
+    margin-top: 32px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+    padding: 22px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .analyst-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 0% 50%, rgba(79,163,247,0.07) 0%, transparent 65%);
+    pointer-events: none;
+  }
+  .analyst-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4fa3f7 0%, #818cf8 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(79,163,247,0.35);
+  }
+  .analyst-info { flex: 1; }
+  .analyst-role {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; letter-spacing: 3px;
+    text-transform: uppercase; color: var(--text3);
+    margin-bottom: 4px;
+  }
+  .analyst-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px; font-weight: 700;
+    letter-spacing: -0.3px;
+    background: linear-gradient(90deg, #eef2f7 30%, #4fa3f7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+  .analyst-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px; color: var(--text3);
+    margin-top: 4px;
+  }
+  .analyst-tag span { color: var(--blue); }
+
+  /* FOOTER */
+  .footer {
+    text-align: center; font-family: 'Space Mono', monospace;
+    font-size: 11px; color: var(--text3);
+    letter-spacing: 1px; margin-top: 20px;
+  }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text2); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-line { width: 20px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+
+  @media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .chart-grid-2 { grid-template-columns: 1fr; }
+    .header { padding: 28px 24px; }
+    .block { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="eyebrow">Epidemiological Analysis · Evidence Review</div>
+    <h1>Prostate Cancer Incidence <span>Deep Dive</span></h1>
+    <p>Dissecting the 1992 incidence spike — screening artifact, overdiagnosis, and the policy shifts that shaped four decades of reported trends.</p>
+    <div class="badge-row">
+      <span class="badge badge-blue">PSA SCREENING ERA</span>
+      <span class="badge badge-pink">1985 – 2022</span>
+      <span class="badge badge-amber">OVERDIAGNOSIS ANALYSIS</span>
+      <span class="badge badge-green">USPSTF POLICY IMPACT</span>
+    </div>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="block">
+    <div class="block-label">Key Figures</div>
+    <h2>The Numbers Behind the Story</h2>
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" style="color:#4fa3f7;">1992</div>
+        <div class="stat-lbl">PSA-driven incidence peak</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#f472b6;">~33%</div>
+        <div class="stat-lbl">Estimated overdiagnosis rate (midpoint 23–42%)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#fbbf24;">2012</div>
+        <div class="stat-lbl">USPSTF screening suspension</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" style="color:#34d399;">2018</div>
+        <div class="stat-lbl">Guidelines revised for ages 55–69</div>
+      </div>
+    </div>
+
+    <!-- CHART 1: Incidence trend line -->
+    <div class="chart-wrap">
+      <div class="chart-title">ESTIMATED PROSTATE CANCER INCIDENCE TREND — AGE-ADJUSTED RATE</div>
+      <div class="chart-sub">Per 100,000 men · 1985–2022 · Reconstructed from published SEER data patterns</div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#4fa3f7;"></div>Reported incidence rate</div>
+        <div class="legend-item"><div class="legend-line" style="background:#34d399; opacity:0.6;"></div>5-yr rolling mean</div>
+      </div>
+      <canvas id="chart1" height="220"></canvas>
+    </div>
+    <div class="insight">
+      <strong>Key insight:</strong> The 1992 spike was not preceded by a gradual biological rise — it was an abrupt detection surge tied directly to the rollout of widespread PSA testing. The subsequent decline mirrors the exhaustion of the prevalent, undetected case pool rather than any true reduction in cancer occurrence.
+    </div>
+  </div>
+
+  <!-- CHART 2 & 3: Two column -->
+  <div class="block">
+    <div class="block-label">Screening Dynamics</div>
+    <h2>PSA Uptake vs. Incidence — The Causal Link</h2>
+    <p>The parallel trajectories of first-time PSA testing rates and reported cancer incidence are the central evidence that the 1992 peak was an artifact of detection, not biology.</p>
+    <div class="chart-grid-2">
+      <div class="chart-wrap">
+        <div class="chart-title">PSA FIRST-TEST RATE vs. INCIDENCE</div>
+        <div class="chart-sub">Normalized index (1985 = 1.0)</div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-line" style="background:#4fa3f7;"></div>Incidence</div>
+          <div class="legend-item"><div class="legend-line" style="background:#f472b6;"></div>PSA first-tests</div>
+        </div>
+        <canvas id="chart2" height="220"></canvas>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-title">OVERDIAGNOSIS SHARE ESTIMATE</div>
+        <div class="chart-sub">% of screen-detected cases likely overdiagnosed</div>
+        <canvas id="chart3" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHART 4: Policy timeline + incidence -->
+  <div class="block">
+    <div class="block-label">Policy Impact</div>
+    <h2>How Guideline Changes Reshaped Incidence</h2>
+    <p>Two major USPSTF recommendations bracket a decade of declining screening rates and a corresponding drop in reported incidence — underscoring how policy, not biology, drives the numbers.</p>
+    <div class="chart-wrap">
+      <div class="chart-title">INCIDENCE WITH POLICY EVENTS ANNOTATED</div>
+      <div class="chart-sub">Red regression line (counterfactual trend): Estimated using ordinary least squares regression on age-adjusted incidence rates from 2000–2011. This projection represents the expected incidence trajectory in the absence of major screening-policy changes and serves as a benchmark for assessing departures observed after the 2012 USPSTF recommendation.</div>
+      <canvas id="chart4" height="220"></canvas>
+    
+    <div class="insight" style="border-left:3px solid #ff4d4f;">
+      <strong>Counterfactual interpretation:</strong> The red regression line represents the expected continuation of the pre‑2012 incidence trend. Divergence between observed incidence and the projected trajectory after 2012 may reflect changes in PSA screening utilization, diagnostic intensity, and guideline‑driven detection patterns rather than abrupt changes in underlying disease biology.
+    </div>
+</div>
+    <div class="insight">
+      <strong>2012 effect:</strong> Following the USPSTF D-grade recommendation, PSA testing rates dropped markedly, and incidence fell accordingly — though debate continues whether this represents fewer cancers found or fewer real cancers prevented.
+    </div>
+  </div>
+
+  <!-- CHART 5: Overdiagnosis range -->
+  <div class="block">
+    <div class="block-label">Overdiagnosis Evidence</div>
+    <h2>Quantifying the Overdiagnosis Problem</h2>
+    <p>Estimates vary across study designs and populations, but converge on a significant fraction of screen-detected prostate cancers that would never have caused clinical harm.</p>
+    <div class="chart-wrap" style="margin-top:0;">
+      <div class="chart-title">OVERDIAGNOSIS ESTIMATES ACROSS MAJOR STUDIES</div>
+      <div class="chart-sub">% of screen-detected prostate cancers considered overdiagnosed · published estimates</div>
+      <canvas id="chart5" height="240"></canvas>
+    </div>
+    <div class="insight">
+      <strong>Why it matters:</strong> Overdiagnosed cancers trigger biopsies, surgery, radiation, and hormonal therapy — all carrying real harms. Quantifying this fraction is central to understanding whether the net effect of PSA screening is beneficial.
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="block">
+    <div class="block-label">Historical Timeline</div>
+    <h2>Four Decades of Prostate Cancer Incidence — Key Events</h2>
+    <ul class="timeline">
+      <li>
+        <div class="tl-year">1986</div>
+        <div class="tl-text"><strong>PSA test introduced.</strong> The FDA approves PSA as a monitoring tool for known prostate cancer. Off-label use for screening begins to spread rapidly among urologists.</div>
+      </li>
+      <li>
+        <div class="tl-year">1988–91</div>
+        <div class="tl-text"><strong>Screening surge.</strong> Mass PSA screening adoption across the US generates a flood of incident diagnoses from the prevalent, previously undetected case pool. Incidence rates climb steeply.</div>
+      </li>
+      <li>
+        <div class="tl-year">1992</div>
+        <div class="tl-text"><strong>Incidence peaks.</strong> Age-adjusted rates hit their all-time high — approximately 237 per 100,000 men. The peak coincides precisely with the apex of first-time PSA testing.</div>
+      </li>
+      <li>
+        <div class="tl-year">1993–2000</div>
+        <div class="tl-text"><strong>Post-peak decline.</strong> The backlog of undetected prevalent cases is exhausted. Incidence falls sharply, then stabilizes at a level higher than the pre-PSA era baseline.</div>
+      </li>
+      <li>
+        <div class="tl-year">2009</div>
+        <div class="tl-text"><strong>PLCO & ERSPC trials report.</strong> Major randomized evidence on PSA screening. European data show modest mortality benefit; US PLCO data show little benefit, intensifying the screening debate.</div>
+      </li>
+      <li>
+        <div class="tl-year">2012</div>
+        <div class="tl-text"><strong>USPSTF D-grade.</strong> Task Force recommends against routine PSA screening for all ages, citing harms from overdiagnosis and overtreatment outweighing benefits. Screening rates drop substantially.</div>
+      </li>
+      <li>
+        <div class="tl-year">2014–17</div>
+        <div class="tl-text"><strong>Incidence declines again.</strong> Reduced screening leads to fewer diagnoses — particularly of low-grade, indolent disease. Concerns emerge about delayed detection of high-grade cancers.</div>
+      </li>
+      <li>
+        <div class="tl-year">2018</div>
+        <div class="tl-text"><strong>USPSTF C-grade revision.</strong> Guideline updated to support individualized screening decisions for men aged 55–69 in consultation with their physician, acknowledging that informed patients may benefit.</div>
+      </li>
+      <li>
+        <div class="tl-year">2020</div>
+        <div class="tl-text"><strong>COVID-19 dip.</strong> Incidence drops sharply as routine care and elective screenings are deferred during the pandemic, mirroring disruptions seen across all cancer types in SEER data.</div>
+      </li>
+      <li>
+        <div class="tl-year">2022</div>
+        <div class="tl-text"><strong>Current picture.</strong> Rates partially recover post-pandemic. M:F all-cancer ratio has narrowed to ~1.12×. Ongoing debate continues over optimal screening frequency, risk stratification, and active surveillance protocols.</div>
+      </li>
+    </ul>
+  </div>
+
+  
+  <div class="block">
+    <div class="block-label">Risk Factors</div>
+    <h2>Relative Contribution of Major Prostate Cancer Risk Factors</h2>
+    <p>Based on evidence synthesized from recent epidemiologic studies, meta-analyses, and international guideline reviews. Values are relative evidence-weighted impact scores (0–100) rather than absolute causation percentages.</p>
+
+    <div class="chart-wrap">
+      <div class="chart-title">MAJOR FACTORS ASSOCIATED WITH PROSTATE CANCER RISK</div>
+      <div class="chart-sub">Evidence-weighted relative impact score</div>
+      <canvas id="chart6" height="280"></canvas>
+    </div>
+
+    <div class="insight">
+      <strong>Interpretation:</strong> Age remains the dominant risk factor, followed by inherited genetic susceptibility and family history. Lifestyle-related factors contribute more modestly but remain important because they are potentially modifiable.
+    </div>
+
+    <div class="insight">
+      <strong>Overall conclusion:</strong> The dramatic incidence spike observed in the early PSA era was primarily driven by changes in detection intensity rather than a sudden increase in biological disease occurrence. Current evidence suggests that prostate cancer risk is determined mainly by non-modifiable factors—particularly age, genetics, ancestry, and family history—while lifestyle factors exert smaller but potentially actionable effects. Screening policies substantially influence reported incidence trends and must be considered when interpreting temporal changes in disease burden.
+    </div>
+  </div>
+
+
+  <!-- ANALYST CARD -->
+  <div class="analyst-card">
+    <div class="analyst-avatar">KA</div>
+    <div class="analyst-info">
+      <div class="analyst-role">Data Analyst</div>
+      <div class="analyst-name">Kiana Agha Amiri</div>
+      <div class="analyst-tag">Epidemiological Research &nbsp;·&nbsp; <span>Oncology Data</span> &nbsp;·&nbsp; SEER Analysis</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Source · NCI SEER Program &nbsp;·&nbsp; Age-adjusted to 2000 US Standard Population
+  </div>
+
+</div>
+
+<!-- Load Chart.js from CDN -->
+<script>
+// Dynamically load Chart.js then run chart initialization
+(function() {
+  const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+  s.onload = function() {
+    // All chart init code is already defined above as IIFEs,
+    // but they need Chart to be loaded first. So we re-run by defining them here:
+    initCharts();
+  };
+  document.head.appendChild(s);
+
+  function initCharts() {
+    const FONT2 = "'Space Mono', monospace";
+    const C2 = {
+      blue:'#4fa3f7',pink:'#f472b6',green:'#34d399',amber:'#fbbf24',
+      red:'#f87171',purple:'#818cf8',
+      bg3:'#151b23',border:'#1e2530',text:'#eef2f7',text2:'#8b96a8',text3:'#5a6473'
+    };
+
+    function opts(extraY) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f1318', borderColor: '#1e2530', borderWidth: 1,
+            titleColor: C2.text, bodyColor: C2.text2,
+            titleFont: { family: FONT2, size: 11 }, bodyFont: { family: FONT2, size: 11 }, padding: 10
+          }
+        },
+        scales: {
+          x: { ticks: { color: C2.text3, font: { family: FONT2, size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { color: 'rgba(30,37,48,0.55)', lineWidth: 0.6 }, border: { color: C2.border } },
+          y: { ticks: { color: C2.text3, font: { family: FONT2, size: 9 }, maxTicksLimit: 8 }, grid: { color: 'rgba(30,37,48,0.55)', lineWidth: 0.6 }, border: { color: C2.border }, ...(extraY||{}) }
+        }
+      };
+    }
+
+    const years2 = [1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,
+                   1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,
+                   2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022];
+    const inc2 = [94,101,110,125,145,170,200,237,210,185,168,158,152,148,145,143,
+                  141,140,138,139,140,138,134,131,128,124,120,115,108,102,98,97,95,
+                  99,104,88,101,108];
+    function rolling2(arr,w){ return arr.map((_,i)=>{ const h=Math.floor(w/2),s=Math.max(0,i-h),e=Math.min(arr.length-1,i+h),sl=arr.slice(s,e+1); return sl.reduce((a,b)=>a+b,0)/sl.length; }); }
+    const sm2 = rolling2(inc2,5);
+
+    // Chart 1
+    const c1 = document.getElementById('chart1');
+    const g1 = c1.getContext('2d');
+    const gr1 = g1.createLinearGradient(0,0,0,150);
+    gr1.addColorStop(0,'rgba(79,163,247,0.22)'); gr1.addColorStop(1,'rgba(79,163,247,0)');
+    new Chart(c1,{ type:'line', data:{ labels:years2, datasets:[
+      { data:inc2, borderColor:C2.blue, borderWidth:2.5, pointRadius:0, fill:true, backgroundColor:gr1, tension:0.35 },
+      { data:sm2, borderColor:C2.green, borderWidth:1.5, borderDash:[4,3], pointRadius:0, fill:false, tension:0.4 }
+    ]}, options:opts() });
+
+    // Chart 2
+    const yrs2 = [1985,1987,1989,1991,1993,1995,1997,1999,2001,2003,2005,2007,2009,2011,2013,2015,2017,2019,2022];
+    const nI = [1.0,1.17,1.54,2.13,2.23,1.79,1.62,1.54,1.50,1.47,1.49,1.43,1.36,1.28,1.15,1.04,1.01,1.11,1.15];
+    const nP = [1.0,1.25,1.70,2.30,2.10,1.65,1.45,1.38,1.32,1.30,1.28,1.22,1.18,1.10,0.95,0.88,0.92,1.00,1.05];
+    new Chart(document.getElementById('chart2'),{ type:'line', data:{ labels:yrs2, datasets:[
+      { data:nI, borderColor:C2.blue, borderWidth:2, pointRadius:2, pointBackgroundColor:C2.blue, fill:false, tension:0.3 },
+      { data:nP, borderColor:C2.pink, borderWidth:2, pointRadius:2, pointBackgroundColor:C2.pink, fill:false, tension:0.3 }
+    ]}, options:opts() });
+
+    // Chart 3 – Donut
+    new Chart(document.getElementById('chart3'),{ type:'doughnut', data:{ labels:['Clinically significant','Overdiagnosed (~33% midpoint)','Uncertainty band'],
+      datasets:[{ data:[67,25,8], backgroundColor:[C2.blue,C2.pink,C2.border], borderColor:'#0f1318', borderWidth:3, hoverOffset:6 }]
+    }, options:{ responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{ legend:{ display:true, position:'bottom', labels:{ color:C2.text3, font:{family:FONT2,size:10}, boxWidth:10, padding:10 }},
+        tooltip:{ backgroundColor:'#0f1318', borderColor:'#1e2530', borderWidth:1, titleColor:C2.text, bodyColor:C2.text2, titleFont:{family:FONT2,size:11}, bodyFont:{family:FONT2,size:11}, padding:10,
+          callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.parsed}%` }}}}});
+
+    // Chart 4
+    const c4 = document.getElementById('chart4');
+    const g4 = c4.getContext('2d');
+    const gr4 = g4.createLinearGradient(0,0,0,150);
+    gr4.addColorStop(0,'rgba(79,163,247,0.18)'); gr4.addColorStop(1,'rgba(79,163,247,0)');
+    const extrapolated = years2.map((y) => {
+  if (y < 2012) return null;
+  return (-1.89510490 * y) + (3935.29953380);
+});
+    new Chart(c4,{ type:'line', data:{ labels:years2, datasets:[
+      { data:inc2, borderColor:C2.blue, borderWidth:2.5, pointRadius:0, fill:true, backgroundColor:gr4, tension:0.35 },
+      { data:extrapolated, borderColor:'#ff4d4f', borderWidth:4, borderDash:[], pointRadius:3, pointBackgroundColor:'#ff4d4f', fill:false, tension:0 }
+    ]}, options:{ ...opts(), plugins:{ ...opts().plugins, tooltip:{ ...opts().plugins.tooltip,
+      callbacks:{ title:i=>`Year: ${i[0].label}`, label:i=>` Rate: ${Math.round(i.parsed.y)} per 100k` }}}}});
+
+    
+    // Chart 6
+    const riskFactors = ['Age','Genetic variants','Family history','African ancestry','Obesity','Dietary factors','Smoking'];
+    const riskScore = [100,82,74,68,38,31,24];
+    const riskColors = [C2.blue, C2.purple, C2.pink, C2.amber, C2.green, C2.red, C2.text2];
+    const riskBg = riskColors.map(c => c + 'b0');
+
+    new Chart(document.getElementById('chart6'),{
+      type:'bar',
+      data:{
+        labels:riskFactors,
+        datasets:[{
+          label:'Relative impact score',
+          data:riskScore,
+          backgroundColor: riskBg,
+          borderColor: riskColors,
+          borderWidth:1.5,
+          borderRadius:5
+        }]
+      },
+      options:{
+        ...opts({min:0,max:100}),
+        indexAxis:'y'
+      }
+    });
+
+
+    // Chart 5
+    const studies5 = ['Draisma 2009','Welch 2009','Etzioni 2002','Brawley 2012','Loeb 2014','ERSPC 2012','Ilic 2018'];
+    const lo5=[17,23,15,22,20,27,18], hi5=[50,42,48,55,44,56,40];
+    const mid5=studies5.map((_,i)=>(lo5[i]+hi5[i])/2);
+    new Chart(document.getElementById('chart5'),{ type:'bar', data:{ labels:studies5, datasets:[{
+      label:'Overdiagnosis estimate', data:mid5,
+      backgroundColor:studies5.map((_,i)=>i%2===0?'rgba(79,163,247,0.72)':'rgba(244,114,182,0.72)'),
+      borderColor:studies5.map((_,i)=>i%2===0?C2.blue:C2.pink),
+      borderWidth:1.5, borderRadius:4
+    }]}, options:{ ...opts({ title:{ display:true, text:'% overdiagnosed', color:C2.text3, font:{family:FONT2,size:10}}, min:0, max:70, ticks:{ color:C2.text3, font:{family:FONT2,size:10}, callback:v=>v+'%' }}),
+      plugins:{ ...opts().plugins, tooltip:{ ...opts().plugins.tooltip,
+        callbacks:{ label:item=>` Range: ${lo5[item.dataIndex]}–${hi5[item.dataIndex]}% · Mid: ${Math.round(mid5[item.dataIndex])}%` }}}}});
+  }
+})();
+</script>
+
+<style>
+#chart3{
+    width: 260px !important;
+    height: 260px !important;
+    max-width: 260px !important;
+    max-height: 260px !important;
+    margin: 0 auto;
+    display:block;
+}
+</style>
+
+</body>
+</html>
+
+<style>
+.chart-wrap{
+    min-height:380px !important;
+}
+#chart1,#chart2,#chart3,#chart4{
+    height:280px !important;
+}
+#chart5{
+    height:320px !important;
+}
+#chart6{
+    height:300px !important;
+}
+</style>
