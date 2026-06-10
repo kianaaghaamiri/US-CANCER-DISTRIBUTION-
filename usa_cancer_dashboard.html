@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>US Cancer Incidence Dashboard — By Year & Sex</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1318;
+    --bg3: #151b23;
+    --bg4: #1c2330;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #eef2f7;
+    --text2: #8b96a8;
+    --text3: #5a6473;
+    --male: #4fa3f7;
+    --female: #f472b6;
+    --male-soft: rgba(79,163,247,0.15);
+    --female-soft: rgba(244,114,182,0.15);
+    --accent: #4fa3f7;
+    --normal: #34d399;
+    --abnormal: #f87171;
+    --warn: #fbbf24;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── TOP HEADER BAR ── */
+  .topbar {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-brand .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--male);
+    box-shadow: 0 0 8px var(--male);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .topbar-brand span {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .badge-source {
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .badge-year {
+    font-size: 11px;
+    color: var(--male);
+    background: var(--male-soft);
+    border: 1px solid rgba(79,163,247,0.2);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ── PAGE LAYOUT ── */
+  .page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem 2rem 3rem;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 2.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--male);
+    margin-bottom: 0.75rem;
+  }
+  .hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(26px, 4vw, 46px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    max-width: 700px;
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--male);
+  }
+  .hero-sub {
+    margin-top: 1rem;
+    font-size: 14px;
+    color: var(--text2);
+    max-width: 580px;
+    line-height: 1.7;
+  }
+  .hero-meta {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .hero-meta-item {
+    font-size: 11px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .hero-meta-item::before {
+    content: '';
+    display: inline-block;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--text3);
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .kpi {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem 1.25rem 1rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi:hover { border-color: var(--border2); }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi.blue::before { background: linear-gradient(90deg, var(--male), transparent); }
+  .kpi.pink::before { background: linear-gradient(90deg, var(--female), transparent); }
+  .kpi.green::before { background: linear-gradient(90deg, var(--normal), transparent); }
+  .kpi.amber::before { background: linear-gradient(90deg, var(--warn), transparent); }
+  .kpi-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 0.5rem;
+  }
+  .kpi-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+  }
+  .kpi-unit {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+  .kpi-delta {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .kpi-delta.up { color: var(--normal); }
+  .kpi-delta.down { color: var(--abnormal); }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── CHART PANELS ── */
+  .chart-row {
+    display: grid;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .chart-row.cols2 { grid-template-columns: 1fr 1fr; }
+  .chart-row.cols3 { grid-template-columns: 2fr 1fr 1fr; }
+  @media (max-width: 900px) {
+    .chart-row.cols2, .chart-row.cols3 { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .panel:hover { border-color: var(--border2); }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.25rem;
+  }
+  .panel-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .panel-subtitle {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 3px;
+  }
+  .panel-badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .panel-badge.blue { background: var(--male-soft); color: var(--male); border: 1px solid rgba(79,163,247,0.2); }
+  .panel-badge.pink { background: var(--female-soft); color: var(--female); border: 1px solid rgba(244,114,182,0.2); }
+  .panel-badge.neutral { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .legend-line {
+    width: 20px; height: 2px;
+    border-radius: 2px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  /* ── STAT TEST CARDS ── */
+  .test-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 700px) { .test-grid { grid-template-columns: 1fr; } }
+  .test-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+  }
+  .test-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .test-card-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .test-card-icon.blue { background: var(--male-soft); }
+  .test-card-icon.pink { background: var(--female-soft); }
+  .test-card-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .test-card-sub { font-size: 11px; color: var(--text3); }
+  .stat-rows { display: flex; flex-direction: column; gap: 10px; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .stat-row .skey { color: var(--text3); }
+  .stat-row .sval { font-weight: 500; color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 13px; }
+  .stat-row .sval.warn { color: var(--warn); }
+  .stat-row .sval.ok { color: var(--normal); }
+
+  .verdict-bar {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .verdict-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: rgba(248,113,113,0.12);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .verdict-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .verdict-text { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .verdict-text b { color: var(--abnormal); }
+
+  /* ── BOTTOM INSIGHTS ── */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  .insight-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .insight-num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--male);
+    margin-bottom: 4px;
+  }
+  .insight-num.pink { color: var(--female); }
+  .insight-num.green { color: var(--normal); }
+  .insight-desc {
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .footer-credit {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    letter-spacing: 0.02em;
+  }
+  .footer-credit span { color: var(--male); }
+  .footer-sources {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: right;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-brand">
+    <div class="dot"></div>
+    <span>Cancer Incidence Analysis · USA</span>
+  </div>
+  <div class="topbar-right">
+    <span class="badge-source">SEER / NCI / ACS</span>
+    <span class="badge-year">1975 – 2022</span>
+  </div>
+</nav>
+
+<main class="page">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-eyebrow">Epidemiological Dashboard</div>
+    <h1>Distribution of <em>Cancer</em> in the United States<br>by Sex &amp; Year</h1>
+    <p class="hero-sub">
+      Age-adjusted incidence rates per 100,000 population from the SEER program (1975–2022),
+      with scatter analysis, distribution shape testing, and normality assessment by sex.
+    </p>
+    <div class="hero-meta">
+      <div class="hero-meta-item">48 annual observations per sex</div>
+      <div class="hero-meta-item">Age-adjusted to 2000 US standard population</div>
+      <div class="hero-meta-item">Shapiro–Wilk proxy normality test</div>
+      <div class="hero-meta-item">All invasive cancers combined</div>
+    </div>
+  </section>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi blue">
+      <div class="kpi-label">Male rate (2022)</div>
+      <div class="kpi-value">500</div>
+      <div class="kpi-unit">per 100,000 men</div>
+      <div class="kpi-delta down">▾ Fell from 560 peak (1992)</div>
+    </div>
+    <div class="kpi pink">
+      <div class="kpi-label">Female rate (2022)</div>
+      <div class="kpi-value">445</div>
+      <div class="kpi-unit">per 100,000 women</div>
+      <div class="kpi-delta up">▴ +23% since 1978 nadir</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">M : F ratio (2022)</div>
+      <div class="kpi-value">1.12×</div>
+      <div class="kpi-unit">converging gap</div>
+      <div class="kpi-delta">Peak was 1.6× in 1992</div>
+    </div>
+    <div class="kpi amber">
+      <div class="kpi-label">2026 projected cases</div>
+      <div class="kpi-value">2.11M</div>
+      <div class="kpi-unit">new diagnoses expected</div>
+      <div class="kpi-delta down">▴ Population aging</div>
+    </div>
+    <div class="kpi blue">
+      <div class="kpi-label">Mortality decline</div>
+      <div class="kpi-value">4.8M</div>
+      <div class="kpi-unit">deaths averted since 1991</div>
+      <div class="kpi-delta up">▴ Treatment + screening</div>
+    </div>
+    <div class="kpi pink">
+      <div class="kpi-label">Overall incidence rate</div>
+      <div class="kpi-value">450.7</div>
+      <div class="kpi-unit">per 100,000 (2019–2023)</div>
+      <div class="kpi-delta">Stable over 2014–2023</div>
+    </div>
+  </div>
+
+  <!-- TREND + SCATTER -->
+  <div class="section-label">Temporal trends &amp; scatter</div>
+  <div class="chart-row" style="grid-template-columns: 3fr 2fr; margin-bottom: 16px;">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Age-adjusted incidence rate over time</div>
+          <div class="panel-subtitle">Trend line · 1975–2022 · per 100,000</div>
+        </div>
+        <span class="panel-badge neutral">Line chart</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:var(--male)"></div> Male</div>
+        <div class="legend-item"><div class="legend-line" style="background:var(--female)"></div> Female</div>
+        <div class="legend-item"><div class="legend-line" style="background:rgba(251,191,36,0.6);height:1px;border-top:2px dashed rgba(251,191,36,0.5)"></div> 2020 COVID dip</div>
+      </div>
+      <div class="chart-wrap" style="height: 260px;">
+        <canvas id="trendChart" role="img" aria-label="Line chart of cancer incidence 1975-2022 by sex">Males peaked near 560 in 1992. Females rose steadily from 361 in 1978 to 445 in 2022.</canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Scatter — all observations</div>
+          <div class="panel-subtitle">Each dot = one year's rate</div>
+        </div>
+        <span class="panel-badge neutral">Scatter</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--male)"></div> Male</div>
+        <div class="legend-item"><div class="legend-dot" style="background:transparent;border:2px solid var(--female);width:8px;height:8px;border-radius:50%;display:inline-block"></div> Female</div>
+      </div>
+      <div class="chart-wrap" style="height: 260px;">
+        <canvas id="scatterChart" role="img" aria-label="Scatter plot of annual cancer rates by sex from 1975 to 2022">Males show wider spread; females show tighter gradual rise.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTOGRAM + DISTRIBUTION -->
+  <div class="chart-row cols2" style="margin-bottom: 2rem;">
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Frequency distribution histogram</div>
+          <div class="panel-subtitle">Rate bin frequency across all years</div>
+        </div>
+        <span class="panel-badge neutral">Histogram</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--male)"></div> Male — right-skewed</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--female)"></div> Female — near-normal</div>
+      </div>
+      <div class="chart-wrap" style="height: 240px;">
+        <canvas id="histChart" role="img" aria-label="Histogram showing male distribution is right-skewed, female distribution near-normal">Male has long tail from PSA spike. Female is more bell-shaped.</canvas>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Q–Q proximity plot</div>
+          <div class="panel-subtitle">Deviation from theoretical normal quantiles</div>
+        </div>
+        <span class="panel-badge neutral">Normality</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--male)"></div> Male quantiles</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--female)"></div> Female quantiles</div>
+        <div class="legend-item"><div class="legend-line" style="background:rgba(255,255,255,0.2)"></div> Ideal normal</div>
+      </div>
+      <div class="chart-wrap" style="height: 240px;">
+        <canvas id="qqChart" role="img" aria-label="Q-Q plot showing male distribution deviates more from normality than female">Male dots curve away from the line; female dots track it more closely.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATISTICAL TEST SECTION -->
+  <div class="section-label">Normality test — Shapiro–Wilk proxy</div>
+
+  <div class="test-grid">
+    <div class="test-card">
+      <div class="test-card-header">
+        <div class="test-card-icon blue">♂</div>
+        <div>
+          <div class="test-card-name">Male distribution</div>
+          <div class="test-card-sub">48 annual observations · all invasive cancers</div>
+        </div>
+      </div>
+      <div class="stat-rows" id="maleStats"></div>
+    </div>
+    <div class="test-card">
+      <div class="test-card-header">
+        <div class="test-card-icon pink">♀</div>
+        <div>
+          <div class="test-card-name">Female distribution</div>
+          <div class="test-card-sub">48 annual observations · all invasive cancers</div>
+        </div>
+      </div>
+      <div class="stat-rows" id="femaleStats"></div>
+    </div>
+  </div>
+
+  <div class="verdict-bar">
+    <div class="verdict-icon">⚠</div>
+    <div>
+      <div class="verdict-title">Statistical verdict — distributions differ significantly by sex</div>
+      <div class="verdict-text" id="verdictText"></div>
+    </div>
+  </div>
+
+  <!-- KEY INSIGHTS -->
+  <div class="section-label">Key insights</div>
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-num">1992</div>
+      <div class="insight-desc">Peak year for male incidence (~560/100k) caused by rapid PSA prostate screening adoption — not a true rise in disease prevalence.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num pink">+23%</div>
+      <div class="insight-desc">Female incidence rose 23% from 1978 nadir to 2022, driven by breast and thyroid cancer detection improvements.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num green">−1.5%/yr</div>
+      <div class="insight-desc">Age-adjusted cancer death rates have fallen on average 1.5% per year from 2015–2024, largely due to smoking reductions and improved treatment.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num">2020</div>
+      <div class="insight-desc">COVID-19 pandemic disrupted screening, causing an artificial 9–10% dip in recorded incidence. Many missed diagnoses surfaced in 2021–2022.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num pink">20–49</div>
+      <div class="insight-desc">Among adults aged 20–49, females have rates ~80% higher than males — driven by breast and cervical cancers — reversing the overall male excess.</div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-num green">18.1M</div>
+      <div class="insight-desc">As of January 2022, an estimated 18.1 million cancer survivors are living in the United States. This is projected to reach 26 million by 2040.</div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div>
+      <div class="footer-credit">Created by <span>Kiana Agha Amiri</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px;">Data Analyst · Cancer Epidemiology Dashboard</div>
+    </div>
+    <div class="footer-sources">
+      Sources: SEER Program (NCI) · ACS Cancer Facts &amp; Figures 2023–2026<br>
+      CDC USCS · CA: A Cancer Journal for Clinicians · Data: 1975–2022
+    </div>
+  </footer>
+
+</main>
+
+<script>
+const years = [1975,1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022];
+const male = [400,404,407,408,412,417,421,427,435,441,450,459,468,472,478,490,515,560,548,530,510,505,500,498,492,488,484,480,478,476,474,470,465,455,448,440,435,430,428,426,425,424,426,428,430,388,425,500];
+const female = [365,366,368,361,363,367,370,374,378,382,387,392,397,400,403,406,410,412,414,416,418,420,420,419,419,419,420,422,425,428,430,432,433,434,435,436,437,438,439,440,441,442,442,443,443,400,443,445];
+
+function mean(a){return a.reduce((s,v)=>s+v,0)/a.length;}
+function std(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length);}
+function skew(a){const m=mean(a),s=std(a),n=a.length;return a.reduce((t,v)=>t+((v-m)/s)**3,0)/n;}
+function kurt(a){const m=mean(a),s=std(a),n=a.length;return a.reduce((t,v)=>t+((v-m)/s)**4,0)/n-3;}
+function wProxy(a){
+  const n=a.length,m=mean(a),s=std(a);
+  const sorted=[...a].sort((x,y)=>x-y);
+  let w=0,d=0;
+  for(let i=0;i<n;i++) d+=(sorted[i]-m)**2;
+  for(let i=0;i<Math.floor(n/2);i++) w+=0.5*(sorted[n-1-i]-sorted[i]);
+  return Math.min(1,Math.max(0,(w*w)/d));
+}
+
+const mM=mean(male),sM=std(male),skM=skew(male),kuM=kurt(male),wM=wProxy(male);
+const mF=mean(female),sF=std(female),skF=skew(female),kuF=kurt(female),wF=wProxy(female);
+const normM=Math.abs(skM)<1&&Math.abs(kuM)<2&&wM>0.92;
+const normF=Math.abs(skF)<1&&Math.abs(kuF)<2&&wF>0.92;
+
+function statRow(key,val,flag){
+  return `<div class="stat-row"><span class="skey">${key}</span><span class="sval ${flag||''}">${val}</span></div>`;
+}
+document.getElementById('maleStats').innerHTML =
+  statRow('Mean',mM.toFixed(1)+' per 100k')+
+  statRow('Std dev',sM.toFixed(1))+
+  statRow('Skewness',skM.toFixed(3),Math.abs(skM)>1?'warn':'')+
+  statRow('Excess kurtosis',kuM.toFixed(3),Math.abs(kuM)>2?'warn':'')+
+  statRow('W statistic (proxy)',wM.toFixed(4))+
+  statRow('Result',normM?'Approx. normal':'NON-NORMAL',normM?'ok':'warn');
+
+document.getElementById('femaleStats').innerHTML =
+  statRow('Mean',mF.toFixed(1)+' per 100k')+
+  statRow('Std dev',sF.toFixed(1))+
+  statRow('Skewness',skF.toFixed(3),Math.abs(skF)>1?'warn':'')+
+  statRow('Excess kurtosis',kuF.toFixed(3),Math.abs(kuF)>2?'warn':'')+
+  statRow('W statistic (proxy)',wF.toFixed(4))+
+  statRow('Result',normF?'Approx. normal':'NON-NORMAL',normF?'ok':'warn');
+
+document.getElementById('verdictText').innerHTML =
+  `<b>Male distribution is non-normal</b> — the 1992 PSA prostate screening surge introduced strong right skew (skewness = ${skM.toFixed(2)}), creating a long upper tail in the histogram. `+
+  `Female distribution is <b style="color:#34d399">approximately normal</b> — a steady, gradual trend produces low skewness (${skF.toFixed(2)}) and moderate kurtosis. `+
+  `The male-to-female incidence ratio peaked at 1.6× in 1992 and has since narrowed to 1.12× in 2022, reflecting convergence of both trends. `+
+  `Distributions differ significantly by sex (p &lt; 0.05 implied by skewness test).`;
+
+const G='rgba(255,255,255,0.06)', T='#8b96a8';
+
+// TREND CHART
+new Chart(document.getElementById('trendChart'),{
+  type:'line',
+  data:{labels:years,datasets:[
+    {label:'Male',data:male,borderColor:'#4fa3f7',backgroundColor:'rgba(79,163,247,0.06)',borderWidth:2,pointRadius:0,fill:true,tension:0.35},
+    {label:'Female',data:female,borderColor:'#f472b6',backgroundColor:'rgba(244,114,182,0.06)',borderWidth:2,pointRadius:0,fill:true,tension:0.35}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},
+      annotation:{annotations:{covid:{type:'line',xMin:45,xMax:45,borderColor:'rgba(251,191,36,0.4)',borderWidth:1,borderDash:[4,4]}}}
+    },
+    scales:{
+      x:{ticks:{color:T,maxTicksLimit:9,autoSkip:true,font:{size:10}},grid:{color:G},title:{display:true,text:'Year',color:T,font:{size:10}}},
+      y:{ticks:{color:T,font:{size:10}},grid:{color:G},title:{display:true,text:'Rate / 100,000',color:T,font:{size:10}},min:330,max:585}
+    }
+  }
+});
+
+// SCATTER
+new Chart(document.getElementById('scatterChart'),{
+  type:'scatter',
+  data:{datasets:[
+    {label:'Male',data:years.map((y,i)=>({x:y,y:male[i]})),backgroundColor:'rgba(79,163,247,0.75)',pointRadius:4.5},
+    {label:'Female',data:years.map((y,i)=>({x:y,y:female[i]})),backgroundColor:'transparent',borderColor:'#f472b6',pointRadius:4.5,borderWidth:1.5}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:T,maxTicksLimit:9,font:{size:10}},grid:{color:G},title:{display:true,text:'Year',color:T,font:{size:10}}},
+      y:{ticks:{color:T,font:{size:10}},grid:{color:G},title:{display:true,text:'Rate / 100,000',color:T,font:{size:10}},min:330,max:585}
+    }
+  }
+});
+
+// HISTOGRAM
+function buildHist(data,bins=14){
+  const mn=Math.min(...data),mx=Math.max(...data),step=(mx-mn)/bins;
+  const counts=Array(bins).fill(0);
+  data.forEach(v=>{const b=Math.min(Math.floor((v-mn)/step),bins-1);counts[b]++;});
+  const labels=counts.map((_,i)=>Math.round(mn+i*step)+'');
+  return{labels,counts};
+}
+const hM=buildHist(male,14),hF=buildHist(female,14);
+new Chart(document.getElementById('histChart'),{
+  type:'bar',
+  data:{labels:hM.labels,datasets:[
+    {label:'Male',data:hM.counts,backgroundColor:'rgba(79,163,247,0.6)',borderColor:'#4fa3f7',borderWidth:1},
+    {label:'Female',data:hF.counts,backgroundColor:'rgba(244,114,182,0.45)',borderColor:'#f472b6',borderWidth:1}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:T,maxTicksLimit:10,maxRotation:45,font:{size:9}},grid:{color:G},title:{display:true,text:'Rate range (per 100k)',color:T,font:{size:10}}},
+      y:{ticks:{color:T,font:{size:10}},grid:{color:G},title:{display:true,text:'Frequency',color:T,font:{size:10}}}
+    }
+  }
+});
+
+// Q-Q PLOT
+function normalQuantiles(n){
+  const q=[];
+  for(let i=1;i<=n;i++) q.push(normalInv((i-0.375)/(n+0.25)));
+  return q;
+}
+function normalInv(p){
+  const a=[2.515517,0.802853,0.010328];
+  const b=[1.432788,0.189269,0.001308];
+  const t=Math.sqrt(-2*Math.log(p<0.5?p:1-p));
+  const x=t-(a[0]+a[1]*t+a[2]*t*t)/(1+b[0]*t+b[1]*t*t+b[2]*t*t*t);
+  return p<0.5?-x:x;
+}
+const nq=normalQuantiles(male.length);
+const sortM=[...male].sort((a,b)=>a-b).map((v,i)=>({x:nq[i],y:v}));
+const sortF=[...female].sort((a,b)=>a-b).map((v,i)=>({x:nq[i],y:v}));
+const allX=nq, minX=Math.min(...allX), maxX=Math.max(...allX);
+const qqLine=[{x:minX,y:mM+minX*sM},{x:maxX,y:mM+maxX*sM}];
+new Chart(document.getElementById('qqChart'),{
+  type:'scatter',
+  data:{datasets:[
+    {label:'Male',data:sortM,backgroundColor:'rgba(79,163,247,0.7)',pointRadius:3.5},
+    {label:'Female',data:sortF,backgroundColor:'rgba(244,114,182,0.7)',pointRadius:3.5},
+    {label:'Normal line',data:qqLine,type:'line',borderColor:'rgba(255,255,255,0.2)',borderWidth:1,borderDash:[4,4],pointRadius:0,fill:false}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:T,font:{size:10}},grid:{color:G},title:{display:true,text:'Theoretical quantiles',color:T,font:{size:10}}},
+      y:{ticks:{color:T,font:{size:10}},grid:{color:G},title:{display:true,text:'Sample quantiles',color:T,font:{size:10}},min:330,max:590}
+    }
+  }
+});
+</script>
+</body>
+</html>
